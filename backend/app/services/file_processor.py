@@ -57,6 +57,8 @@ class FileProcessor:
                         "category": row_dict.get('Categoria 1', '')
                     }
                 })
+        
+        print(f"Parsed {len(data_rows)} rows from Markdown.")
         return data_rows
 
     @staticmethod

@@ -5,3 +5,5 @@ langchain-google-genai
 python-dotenv
 pandas
 chromadb
+python-multipart
+google-generativeai

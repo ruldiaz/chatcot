@@ -13,20 +13,34 @@ class VectorService:
 
     def add_documents(self, documents: List[Dict]):
         """
-        Adds documents to the vector store.
-        Expects format: [{"content": str, "metadata": dict}]
+        Adds documents to the vector store with batching and logging.
         """
-        ids = [f"{doc['metadata']['tenant_id']}_{doc['metadata']['sku']}" for doc in documents]
-        contents = [doc['content'] for doc in documents]
-        metadatas = [doc['metadata'] for doc in documents]
+        if not documents:
+            return
+
+        total = len(documents)
+        batch_size = 100
+        print(f"Starting indexing of {total} documents in batches of {batch_size}...")
+
+        for i in range(0, total, batch_size):
+            batch = documents[i : i + batch_size]
+            
+            ids = []
+            for j, doc in enumerate(batch):
+                sku = doc['metadata'].get('sku', 'no_sku')
+                ids.append(f"{doc['metadata']['tenant_id']}_{sku}_{i+j}")
+            
+            contents = [doc['content'] for doc in batch]
+            metadatas = [doc['metadata'] for doc in batch]
+            
+            self.collection.upsert(
+                ids=ids,
+                documents=contents,
+                metadatas=metadatas
+            )
+            print(f"Indexed {min(i + batch_size, total)}/{total} documents...")
         
-        # In a real scenario, we'd use an embedding function here.
-        # ChromaDB by default uses sentence-transformers if not specified.
-        self.collection.add(
-            ids=ids,
-            documents=contents,
-            metadatas=metadatas
-        )
+        print("Indexing complete.")
 
     def search(self, query: str, tenant_id: str, n_results: int = 5) -> List[Dict]:
         """
